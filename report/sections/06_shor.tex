@@ -1,0 +1,233 @@
+\chapter[Menace quantique : l'algorithme de Shor]{Menace quantique :\\ l'algorithme de Shor}
+\label{ch:shor}
+
+Les sept attaques précédentes exploitent toutes une \emph{erreur} de
+génération, et une clé correctement produite leur résiste. L'algorithme de
+Shor~\cite{shor} est d'une autre nature : publié en 1994, il factorise
+\emph{n'importe quel} module en temps polynomial, à condition de disposer d'un
+ordinateur quantique suffisamment grand. Ce chapitre en présente le principe,
+la simulation réalisée dans le laboratoire, et la portée réelle.
+
+%-------------------------------------------------------------------------------
+\section{Le principe : factoriser, c'est trouver une période}
+
+Soit $a$ un entier tiré au hasard, premier avec $N$. Ses puissances modulo $N$
+se répètent avec une période $r$, l'\emph{ordre} de $a$ : le plus petit $r > 0$
+tel que $a^r \equiv 1 \pmod N$. Si $r$ est pair, on peut écrire
+\[
+a^r - 1 = \big(a^{r/2} - 1\big)\big(a^{r/2} + 1\big) \equiv 0 \pmod N .
+\]
+$N$ divise le produit. Si de plus $a^{r/2} \not\equiv -1 \pmod N$, il ne divise
+aucun des deux facteurs (il ne divise pas $a^{r/2} - 1$, sans quoi l'ordre
+serait $r/2$) : ses deux premiers se répartissent entre eux, et
+$\operatorname{pgcd}(a^{r/2} - 1, N)$ est un facteur propre de $N$. Pour
+$N = pq$, au moins la moitié des valeurs de $a$ conviennent ; quelques tirages
+suffisent donc.
+
+\paragraph{Exemple} Pour $N = 15$ et $a = 7$ : $7^1 \equiv 7$, $7^2 \equiv 4$,
+$7^3 \equiv 13$, $7^4 \equiv 1$, d'où $r = 4$. Alors $b = 7^2 \bmod 15 = 4$, et
+$\operatorname{pgcd}(3, 15) = 3$, $\operatorname{pgcd}(5, 15) = 5$.
+
+\begin{aretenir}
+La factorisation se ramène au calcul de l'ordre $r$. Sur une machine classique,
+ce calcul est aussi difficile que la factorisation elle-même ; c'est la
+\emph{seule} étape qu'un ordinateur quantique accélère.
+\end{aretenir}
+
+La figure~\ref{fig:shor-logigramme} résume l'algorithme complet. Les cas où
+$N$ est pair ou puissance parfaite sont traités classiquement en amont.
+
+\input{figures/shor_logigramme}
+
+%-------------------------------------------------------------------------------
+\section{L'étape quantique : recherche de la période}
+
+Soit $L$ la taille de $N$ en bits. Le circuit utilise un premier registre de
+$2L$ qubits, qui représente $Q = 2^{2L} \ge N^2$ valeurs, et un second registre
+de $L$ qubits.
+
+\begin{enumerate}
+  \item \textbf{Superposition.} Le premier registre est placé dans la
+  superposition uniforme de toutes les valeurs :
+  $\frac{1}{\sqrt{Q}} \sum_{x=0}^{Q-1} \lvert x \rangle \lvert 0 \rangle$.
+  \item \textbf{Exponentiation modulaire.} Un circuit calcule $a^x \bmod N$
+  dans le second registre, pour toutes les valeurs de $x$ à la fois :
+  $\frac{1}{\sqrt{Q}} \sum_{x} \lvert x \rangle \lvert a^x \bmod N \rangle$.
+  \item \textbf{Mesure du second registre.} On obtient une valeur $v$ ; le
+  premier registre ne garde que les $x$ tels que $a^x \equiv v$, soit
+  $x_0, x_0 + r, x_0 + 2r, \dots$ : un état \emph{périodique} de période $r$,
+  mais de décalage $x_0$ inconnu.
+  \item \textbf{Transformée de Fourier quantique (QFT).} Elle transforme cette
+  périodicité en pics situés sur les multiples de $Q/r$, en effaçant le
+  décalage. La mesure donne alors $y \approx s\,Q/r$ pour un entier $s$
+  aléatoire.
+\end{enumerate}
+
+\paragraph{Retour à $r$ : un lien avec Wiener} On a $|y/Q - s/r| \le 1/(2Q)$,
+et comme $Q \ge N^2 > r^2$, cet écart est inférieur à $1/(2r^2)$. Par le
+théorème de Legendre, $s/r$ est alors une \emph{réduite} du développement en
+fraction continue de $y/Q$ : c'est exactement l'outil de l'attaque de Wiener
+(chapitre~\ref{ch:attaques}), réutilisé tel quel par le laboratoire. On teste
+chaque dénominateur $d < N$ en vérifiant $a^d \equiv 1 \pmod N$. Si
+$\operatorname{pgcd}(s, r) > 1$, on n'obtient qu'un diviseur de $r$, et l'on
+recommence avec une nouvelle mesure.
+
+Pour $N = 15$, $a = 7$ et $Q = 256$, les seules mesures possibles sont $0$,
+$64$, $128$ et $192$. La mesure $192$ donne $192/256 = 3/4$, donc $r = 4$ ; la
+mesure $128$ donne $1/2$, mais $7^2 \not\equiv 1$ : il faut mesurer à nouveau.
+
+%-------------------------------------------------------------------------------
+\section{La simulation du laboratoire}
+
+Aucun ordinateur quantique n'étant disponible, le module
+\texttt{rsalab/attacks/shor.py} \emph{simule} l'étape quantique. Il construit
+explicitement le vecteur d'état : il calcule $a^x \bmod N$ pour les $Q$ valeurs
+de $x$, simule la mesure du second registre en tirant un $x_0$ uniforme (ce qui
+reproduit la bonne loi de probabilité), applique la QFT, qui n'est autre qu'une
+transformée de Fourier discrète calculée par la FFT de \texttt{numpy}, puis tire
+$y$ selon les probabilités $|\text{amplitude}|^2$. Le reste de l'algorithme
+--- tirage de $a$, PGCD, fraction continue --- est écrit à la main.
+
+Cette simulation reproduit \emph{exactement} la loi des mesures du circuit,
+mais pas sa vitesse : elle stocke les $Q = 2^{2L}$ amplitudes. À $L = 10$ bits,
+cela représente $2^{20}$ nombres complexes, soit $16$~Mio ; chaque bit
+supplémentaire multiplie ce volume par quatre. Le laboratoire fixe donc la
+limite à $10$ bits, et refuse explicitement un module plus grand. $21$ tests
+\texttt{pytest} vérifient le module, notamment que les mesures pour
+$7 \bmod 15$ sont exactement $\{0, 64, 128, 192\}$, et que chaque ordre trouvé
+coïncide avec l'ordre calculé par force brute.
+
+%-------------------------------------------------------------------------------
+\section{Résultats}
+
+La campagne \texttt{experiments/exp\_shor.py} mesure la loi des mesures pour
+$N = 15$, puis factorise un module de chaque taille de $4$ à $10$ bits.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\linewidth]{shor.png}
+\caption{Algorithme de Shor simulé. En haut, $1000$ mesures du circuit pour
+$a = 7$ et $N = 15$ ; en bas, le temps d'une exécution simulée du circuit selon
+la taille de $N$.}
+\label{fig:shor}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\csvreader[
+  tabular=rrrrrr,
+  table head=\toprule \textbf{$N$} & \textbf{Bits} & \textbf{Amplitudes $Q$} & \textbf{$p \times q$} & \textbf{Essais} & \textbf{Circuit (ms)} \\ \midrule,
+  table foot=\bottomrule,
+  late after line=\\
+]{../data/results/shor.csv}{n=\n, bits=\bits, q_log2=\qlog, p=\p, q=\q, tries=\tries, median_circuit_ms_text=\ms}%
+{\n & \bits & $2^{\qlog}$ & $\p \times \q$ & \tries & \ms}
+\caption{Factorisations obtenues par la simulation. « Essais » : nombre de
+valeurs de $a$ tirées ; « Circuit » : temps médian d'une exécution simulée.}
+\label{tab:shor}
+\end{table}
+
+\paragraph{Analyse} En haut de la figure~\ref{fig:shor}, les $1000$ mesures
+tombent toutes sur $0$, $64$, $128$ et $192$, en proportions comparables : c'est
+la signature prévue par la théorie pour $r = 4$. Tous les modules du
+tableau~\ref{tab:shor} sont factorisés, en quelques essais. En bas, le temps de
+la simulation suit la droite « $\times 4$ par bit » dès que $N$ dépasse
+$7$ bits ; en dessous, les temps sont inférieurs à la milliseconde et dominés
+par des coûts fixes. Prolonger cette droite jusqu'à $2048$ bits demanderait de
+stocker $2^{4096}$ amplitudes : la simulation classique ne menace pas RSA. Seul
+un véritable ordinateur quantique le pourrait.
+
+%-------------------------------------------------------------------------------
+\section{Simulation par qubits avec Qiskit}
+\label{sec:shor-qiskit}
+
+La simulation précédente calcule directement l'état final. Pour simuler de
+véritables qubits, le module \texttt{rsalab/attacks/shor\_qiskit.py} construit
+l'étape quantique comme un \emph{circuit} de portes, tel qu'il s'exécuterait
+sur un ordinateur quantique, et le confie au simulateur Aer de Qiskit (IBM).
+Pour $N = 15$ et $a = 7$, le circuit compte $12$ qubits
+(figure~\ref{fig:shor-circuit}) :
+\begin{itemize}
+  \item $8$ qubits de comptage $x_0, \dots, x_7$ ($Q = 2^8 = 256 \geq N^2$),
+        chacun mis en superposition par une porte de Hadamard $H$ ;
+  \item $4$ qubits de travail $w_0, \dots, w_3$, initialisés à $\lvert 1 \rangle$ par
+        une porte $X$ ;
+  \item l'exponentiation modulaire, par élévations successives au carré :
+        le qubit $x_k$ contrôle une multiplication du registre de travail par
+        $a^{2^k} \bmod N$. Comme $x = \sum_k x_k 2^k$, le registre de travail
+        contient à la fin $a^x \bmod N$ pour toutes les valeurs de $x$ à la
+        fois ;
+  \item la QFT inverse, écrite à la main à partir de portes $H$ et de
+        rotations de phase contrôlées, puis la mesure des $8$ qubits de
+        comptage.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{shor_qiskit_circuit.png}
+\caption{Circuit de Shor pour $a = 7$ et $N = 15$, tracé par Qiskit. Comme
+$7^4 \equiv 1 \pmod{15}$, toutes les puissances $7^{2^k}$ pour $k \geq 2$ valent
+$1$ : les six dernières multiplications sont l'identité.}
+\label{fig:shor-circuit}
+\end{figure}
+
+Chaque multiplication contrôlée est fournie au circuit sous la forme de sa
+matrice de permutation (un bloc « oracle »), ce qui rend le module valable pour
+tout petit $N$ et tout $a$, et pas seulement pour le circuit figé de $N = 15$
+qu'on trouve dans la plupart des démonstrations. Un vrai processeur
+quantique devrait décomposer ce bloc en portes élémentaires, ce qui demande
+environ $2L + 3$ qubits. Le reste de l'algorithme --- fraction continue, PGCD
+--- réutilise le code de la section précédente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\linewidth]{shor_qiskit.png}
+\caption{$1000$ mesures du circuit de la figure~\ref{fig:shor-circuit},
+simulé porte par porte par Qiskit Aer (en bleu), comparées à la simulation
+directe du vecteur d'état (en orange).}
+\label{fig:shor-qiskit}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\csvreader[
+  tabular=rrrrr,
+  table head=\toprule \textbf{$N$} & \textbf{$a$} & \textbf{Qubits} & \textbf{$p \times q$} & \textbf{Temps (s)} \\ \midrule,
+  table foot=\bottomrule,
+  late after line=\\
+]{../data/results/shor_qiskit.csv}{n=\n, a=\a, qubits=\qubits, p=\p, q=\q, seconds_text=\sec}%
+{\n & \a & \qubits & $\p \times \q$ & \sec}
+\caption{Factorisations par le circuit simulé avec Qiskit ($100$ mesures).}
+\label{tab:shor-qiskit}
+\end{table}
+
+\paragraph{Analyse} Les deux simulations donnent les mêmes quatre pics
+($0$, $64$, $128$, $192$), en proportions voisines de $1/4$ : le circuit à
+qubits confirme la simulation directe. Les quatre modules du
+tableau~\ref{tab:shor-qiskit} sont factorisés. Le nombre de qubits vaut $3L$,
+et Aer stocke $2^{3L}$ amplitudes : la simulation par qubits reste elle aussi
+exponentielle. $11$ tests \texttt{pytest} vérifient le module, notamment que la
+QFT inverse écrite à la main coïncide avec celle de Qiskit.
+
+%-------------------------------------------------------------------------------
+\section{Portée réelle}
+
+Sur un ordinateur quantique, le circuit demande de l'ordre de $L^3$ opérations
+élémentaires : un coût \emph{polynomial}, alors que le meilleur algorithme
+classique, le crible algébrique, reste sous-exponentiel. C'est ce qui rend la
+menace sérieuse. Elle n'est pas encore concrète : les machines actuelles ne
+comptent que quelques centaines à quelques milliers de qubits bruités, quand une
+estimation récente évalue à moins d'un million de qubits bruités, pendant moins
+d'une semaine, la factorisation d'un module de $2048$ bits~\cite{gidney}.
+
+Deux conséquences en découlent pour la protection des clés :
+\begin{itemize}
+  \item \textbf{Aucune contre-mesure interne à RSA.} Contrairement aux sept
+  attaques précédentes, Shor ne dépend d'aucun défaut de génération ; allonger
+  la clé ne fait que retarder l'échéance.
+  \item \textbf{« Récolter maintenant, déchiffrer plus tard ».} Un attaquant peut
+  enregistrer dès aujourd'hui des échanges chiffrés pour les déchiffrer le jour
+  où la machine existera. Les données à longue durée de vie doivent donc migrer
+  dès maintenant vers la cryptographie post-quantique, normalisée par le NIST
+  en 2024 (ML-KEM pour l'échange de clés~\cite{fips203}, ML-DSA pour les
+  signatures).
+\end{itemize}

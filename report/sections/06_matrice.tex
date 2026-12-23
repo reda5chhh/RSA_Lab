@@ -1,0 +1,59 @@
+\chapter[Résultats]{Résultats :\\ la matrice des scénarios}
+\label{ch:matrice}
+
+\section{Protocole}
+
+Les campagnes précédentes étudient une attaque à la fois. La matrice
+attaque~$\times$~scénario les confronte toutes : chaque cellule lance une
+attaque contre une clé de $256$ bits portant un défaut précis, avec un budget
+identique de cinq secondes. Huit scénarios sont étudiés : une clé saine, et
+sept clés portant chacune une faiblesse.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{scenario_matrix.png}
+\caption{Matrice attaque~$\times$~scénario. Une cellule bleue indique une
+réussite, avec le temps mesuré ; une cellule grise, un échec dans le budget.}
+\label{fig:matrice}
+\end{figure}
+
+\section{Lecture de la matrice}
+
+\paragraph{La clé saine résiste à tout} Aucune des sept attaques ne casse la clé
+correctement générée (première colonne). C'est la vérification la plus
+importante de toute l'étude : les autres réussites tiennent bien aux défauts
+plantés, et non à la taille réduite des clés.
+
+\paragraph{Chaque faiblesse tombe sous son attaque} Fermat ne casse que les
+premiers proches, le PGCD par lots que le premier partagé, Wiener que le petit
+$d$, la racine $e$-ième que le message non bourré. Ces réussites sont
+quasi instantanées, alors que la même attaque épuise son budget partout
+ailleurs.
+
+\paragraph{Les petits facteurs se recouvrent} La colonne « facteur 22 bits »
+tombe sous trois attaques : la division successive, Pollard $p-1$ (un petit
+premier a mécaniquement un $p-1$ friable) et Pollard $\rho$, de loin la plus
+rapide. Seule $\rho$ va plus loin : elle casse aussi le facteur de $40$ bits.
+
+\paragraph{Les deux attaques de Pollard sont distinctes} Le facteur de $40$ bits
+est un premier sûr ($p - 1 = 2r$, $r$ premier). Pollard $p-1$ y échoue alors que
+Pollard $\rho$ réussit : les deux attaques exploitent des propriétés
+différentes, l'une la structure de $p - 1$, l'autre la seule taille de $p$.
+
+\paragraph{Reproductibilité} Une réexécution sur une autre installation redonne
+exactement les mêmes verdicts et le même nombre d'itérations pour chaque
+réussite ; seuls varient les temps affichés.
+
+\section{Limites de l'étude}
+
+\begin{itemize}
+  \item Les clés de la matrice font $256$ bits. Les \emph{pentes} mesurées
+  s'extrapolent ; les temps absolus, non.
+  \item « Échec » signifie toujours « échec dans le budget imparti », jamais
+  « impossible ».
+  \item Le catalogue d'attaques est partiel. La méthode des courbes elliptiques
+  (ECM) et le crible algébrique (NFS), qui sont les véritables menaces pour les
+  modules de $512$ à $829$ bits déjà factorisés publiquement, ne sont pas
+  implémentés. Une clé saine de $256$ bits, qui résiste ici aux sept attaques,
+  serait cassée sans difficulté par le crible algébrique.
+\end{itemize}

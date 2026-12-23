@@ -1,0 +1,102 @@
+\chapter[Méthodologie]{Méthodologie :\\ les étapes de l'attaque}
+\label{ch:defi}
+
+\section{Le problème}
+
+Le défi final porte sur une clé dont la faiblesse n'est \emph{pas} annoncée. Il
+faut donc une méthode qui essaie les attaques dans un ordre raisonnable, sans
+rester bloquée sur une attaque sans espoir, et qui rende compte de ce qui a été
+tenté. C'est le rôle du module \texttt{triage.py}.
+
+\section{Le pipeline de triage}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  att/.style={draw=emsigris,fill=fondclair,rounded corners=2pt,minimum width=5.2cm,
+    minimum height=0.62cm,font=\small},
+  fin/.style={draw=emsirouge,fill=emsirouge!8,rounded corners=2pt,align=center,
+    font=\small,text width=3.7cm,minimum height=6.2cm},
+  fl/.style={-{Stealth[length=5pt]},color=emsigris},
+  ok/.style={-{Stealth[length=5pt]},color=emsirouge,line width=0.8pt}]
+\node[att] (a1) at (0,0)     {1. Division successive};
+\node[att] (a2) at (0,-0.95) {2. Fermat};
+\node[att] (a3) at (0,-1.9)  {3. Premier partagé (PGCD par lots)};
+\node[att] (a4) at (0,-2.85) {4. Pollard $p-1$};
+\node[att] (a5) at (0,-3.8)  {5. Pollard $\rho$};
+\node[att] (a6) at (0,-4.75) {6. Wiener};
+\node[att] (a7) at (0,-5.7)  {7. Racine $e$-ième};
+\node[fin] (R) at (6.3,-2.85) {\textbf{Réussite}\\[6pt] \texttt{recover} : $q$, $\varphi(n)$, $d$\\[3pt] vérification\\[3pt] déchiffrement de $c$\\[10pt] \textbf{Rapport}\\[3pt] attaque gagnante,\\ $p$, $q$, $d$, message,\\ échecs et raisons};
+\foreach \i [count=\j from 2] in {1,...,6} {\draw[fl] (a\i) -- node[left,font=\scriptsize]{échec} (a\j);}
+\foreach \i in {1,...,7} {\draw[ok] (a\i.east) -- (a\i.east -| R.west);}
+\node[font=\scriptsize\color{emsirouge},above] at ($(a1.east)!0.5!(a1.east -| R.west)$) {succès};
+\draw[fl] (a7.south) -- ++(0,-0.5) node[below,font=\small\color{emsigris}]{toutes ont échoué : rapport d'échec détaillé};
+\end{tikzpicture}
+\caption{Le pipeline de triage. Chaque attaque dispose de son propre budget de
+temps ; la première réussite arrête la recherche.}
+\label{fig:triage}
+\end{figure}
+
+\paragraph{L'ordre} Les attaques sont classées selon le coût d'une
+\emph{réussite}, et non d'un échec. Vérifier la présence d'un très petit
+facteur ou de premiers proches ne coûte presque rien ; Pollard $\rho$ doit en
+revanche payer environ $\sqrt{p}$ itérations, et arrive donc en dernier parmi
+les attaques par factorisation. Wiener et la racine $e$-ième ne factorisent pas
+au sens strict et viennent en fin de liste ; elles sont de toute façon
+instantanées.
+
+\paragraph{Le budget} Chaque attaque reçoit un délai (dix secondes par défaut,
+réglable par \texttt{-{}-timeout}). Une clé saine coûte donc au plus quelques
+dizaines de secondes, au lieu de bloquer indéfiniment le programme.
+
+\paragraph{Le rapport} En cas de réussite, le triage affiche l'attaque gagnante,
+$p$, $q$, $d$ et le message déchiffré --- en texte lorsqu'il s'agit d'UTF-8.
+Il affiche aussi chaque attaque qui a échoué, avec sa raison : savoir que
+Fermat et Pollard $p-1$ ont échoué renseigne déjà sur la clé. L'annexe~\ref{an:sortie}
+donne un exemple complet de sortie.
+
+\section{Formats d'entrée}
+
+Le format exact des données du défi n'étant pas connu à l'avance, le lecteur
+est tolérant :
+\begin{itemize}
+  \item JSON (un objet, une liste d'objets, ou un objet
+  \texttt{\{"moduli": [...], "challenges": [...]\}}) ou CSV, une clé par ligne ;
+  \item noms de champs usuels : \texttt{n} ou \texttt{modulus}, \texttt{e} ou
+  \texttt{exponent}, \texttt{c} ou \texttt{ciphertext}, etc. ;
+  \item entiers en décimal ou en hexadécimal préfixé par \texttt{0x} ;
+  \item lorsqu'un fichier contient plusieurs clés, chacune est confrontée aux
+  autres, ce qui active automatiquement la recherche de premier partagé.
+\end{itemize}
+
+\section{Validation sur le jeu d'essai}
+
+Avant le défi, le triage a été validé sur un jeu d'essai de huit clés de $256$
+bits : une clé saine et sept clés portant chacune une faiblesse différente.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrrl}
+\toprule
+\textbf{Clé} & \textbf{Attaque gagnante} & \textbf{Itérations} & \textbf{Essais} & \textbf{Message retrouvé} \\
+\midrule
+clé saine & --- & --- & 7 & --- \\
+premiers proches & Fermat & 1 & 2 & \emph{ecart trop faible} \\
+premier partagé & PGCD par lots & 2 & 3 & \emph{RNG defaillant} \\
+$p-1$ friable & Pollard $p-1$ & 1\,182 & 4 & \emph{prime non robuste} \\
+facteur de 22 bits & division successive & 1\,362\,534 & 1 & \emph{facteur de 22 bits} \\
+facteur de 36 bits & Pollard $\rho$ & 107\,520 & 5 & \emph{facteur de 36 bits} \\
+petit $d$ & Wiener & 38 & 6 & \emph{exposant prive minuscule} \\
+$e = 3$ sans bourrage & racine $e$-ième & 1 & 7 & \emph{sans pad} \\
+\bottomrule
+\end{tabular}
+\caption{Triage du jeu d'essai : sept clés sur huit cassées, chacune par
+l'attaque attendue. La colonne \emph{Essais} compte les attaques tentées, gagnante
+comprise.}
+\label{tab:jeu-essai}
+\end{table}
+
+Chaque clé faible tombe sous l'attaque qui vise son défaut, et la clé saine
+résiste aux sept. Le facteur de $36$ bits est un premier sûr, ce qui empêche
+Pollard $p-1$ de le trouver et laisse la victoire à $\rho$, comme prévu.

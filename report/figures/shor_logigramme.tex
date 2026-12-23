@@ -1,0 +1,59 @@
+% Logigramme de l'algorithme de Shor, prêt pour le chapitre 8 :
+%   \input{figures/shor_logigramme}
+% Nécessite la bibliothèque TikZ shapes.geometric (losanges de décision).
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.55cm,
+  etape/.style={draw=emsigris,fill=fondclair,rounded corners=2pt,align=center,
+    minimum width=6.6cm,minimum height=0.7cm,inner sep=5pt,font=\small},
+  borne/.style={draw=emsigris,fill=emsigris,text=white,rounded rectangle,
+    minimum width=3.2cm,minimum height=0.65cm,font=\small\bfseries},
+  test/.style={draw=emsigris,fill=white,diamond,aspect=2.6,inner sep=1pt,
+    align=center,font=\small},
+  quantique/.style={etape,draw=emsirouge,fill=emsirouge!10,line width=0.9pt},
+  succes/.style={etape,draw=emsirouge,line width=0.9pt},
+  fl/.style={-{Stealth[length=5pt]},color=emsigris},
+  lbl/.style={font=\scriptsize\color{emsigris}}]
+
+\node[borne] (debut) {Début : entrée $N$};
+\node[etape,below=of debut] (choix) {Choisir $a$ au hasard, $1 < a < N$};
+\node[etape,below=of choix] (pgcd) {Calculer $d = \operatorname{pgcd}(a, N)$};
+\node[test,below=of pgcd] (t1) {$d = 1$ ?};
+\node[quantique,below=0.75cm of t1] (qpe)
+  {\textbf{Étape quantique : recherche de la période $r$}\\
+   plus petit $r > 0$ tel que $a^r \equiv 1 \pmod N$};
+\node[test,below=of qpe] (t2) {$r$ pair ?};
+\node[etape,below=0.75cm of t2] (b) {Calculer $b = a^{r/2} \bmod N$};
+\node[test,below=of b] (t3) {$b \neq 1$ et\\ $b \neq N-1$ ?};
+\node[succes,below=0.75cm of t3] (pq)
+  {$p = \operatorname{pgcd}(b - 1, N)$ \qquad $q = \operatorname{pgcd}(b + 1, N)$};
+\node[borne,below=of pq] (fin) {Fin : $N = p \times q$};
+
+\node[succes,minimum width=3.4cm,right=1.6cm of t1] (chance)
+  {\textbf{Facteur trouvé}\\ $p = d$, \ $q = N / d$};
+
+\draw[fl] (debut) -- (choix);
+\draw[fl] (choix) -- (pgcd);
+\draw[fl] (pgcd) -- (t1);
+\draw[fl] (t1) -- node[lbl,right]{oui} (qpe);
+\draw[fl] (qpe) -- (t2);
+\draw[fl] (t2) -- node[lbl,right]{oui} (b);
+\draw[fl] (b) -- (t3);
+\draw[fl] (t3) -- node[lbl,right]{oui} (pq);
+\draw[fl] (pq) -- (fin);
+\draw[fl] (t1) -- node[lbl,above]{non} (chance);
+\draw[fl] (chance) |- (fin);
+
+% Retour : nouvelle valeur de a.
+\coordinate (rail) at ($(choix.west) + (-1.5, 0)$);
+\draw[fl] (t2.west) -- node[lbl,above]{non} (t2.west -| rail) -- (rail) -- (choix.west);
+\draw[color=emsigris] (t3.west) -- node[lbl,above]{non} (t3.west -| rail) -- (t2.west -| rail);
+\node[lbl,rotate=90,above] at ($(rail)!0.5!(t2.west -| rail)$)
+  {reprendre avec une nouvelle valeur de $a$};
+\end{tikzpicture}
+\caption{Logigramme de l'algorithme de Shor. Hypothèse : $N$ impair, composé et
+non puissance parfaite. Pour $N = pq$ ($p$ et $q$ premiers distincts), les deux
+PGCD donnent $p$ et $q$.}
+\label{fig:shor-logigramme}
+\end{figure}

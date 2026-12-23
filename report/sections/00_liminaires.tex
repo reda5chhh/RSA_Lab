@@ -1,0 +1,61 @@
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+
+Nous tenons à remercier le Professeur Ali \textsc{El Ksimi} pour son encadrement
+tout au long de ce projet, pour la qualité de son enseignement du module
+\emph{Protocoles de Sécurité et Cryptanalyse} et pour la liberté laissée dans la
+conduite de ce travail.
+
+Nos remerciements vont également à l'ensemble du corps professoral de l'École
+Marocaine des Sciences de l'Ingénieur pour la formation reçue, ainsi qu'aux
+membres du jury qui ont accepté d'évaluer ce rapport.
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+La sécurité du cryptosystème RSA repose sur la difficulté de factoriser le
+module $n = pq$. Cette difficulté n'est pourtant pas garantie : elle dépend de
+la manière dont les nombres premiers $p$ et $q$ ont été générés. Ce projet
+étudie, de façon expérimentale et reproductible, les défauts de génération qui
+rendent une clé RSA vulnérable.
+
+Un laboratoire complet a été développé en Python : il génère des clés portant
+chacune un défaut planté et contrôlé, puis les attaque avec sept algorithmes
+écrits à la main --- division successive, factorisation de Fermat, PGCD par
+lots, Pollard $p-1$, Pollard $\rho$, attaque de Wiener et racine $e$-ième. Quatre
+campagnes de mesure confirment les complexités théoriques : le coût de la
+division successive double tous les deux bits, celui de Fermat suit
+$(p-q)^2/(8\sqrt{n})$ à moins de $1\,\%$ près, et le PGCD par lots détecte la
+totalité des premiers partagés sans aucun faux positif. Une matrice
+attaque~$\times$~scénario montre que chaque attaque ne casse que la faiblesse
+qu'elle vise, tandis qu'une clé correctement générée résiste aux sept. Ces
+mesures débouchent sur six règles de génération de clés, et sur un outil de
+triage qui enchaîne les attaques pour traiter une clé dont la faiblesse n'est
+pas annoncée. Enfin, une simulation de l'algorithme quantique de Shor montre
+qu'un ordinateur quantique casserait même une clé correctement générée, et
+pourquoi cette menace impose la migration vers la cryptographie post-quantique.
+
+\medskip
+\noindent\textbf{Mots-clés :} RSA, cryptanalyse, factorisation, Fermat, Pollard,
+Wiener, PGCD par lots, génération de clés, algorithme de Shor.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+The security of RSA rests on the hardness of factoring the modulus $n = pq$, a
+hardness that depends on how the primes were generated. This project studies,
+experimentally and reproducibly, the key-generation flaws that make an RSA key
+vulnerable. A Python laboratory generates keys with one planted, controlled
+flaw each, and attacks them with seven hand-written algorithms: trial division,
+Fermat's method, batch GCD, Pollard's $p-1$, Pollard's rho, Wiener's attack and
+the integer $e$-th root. Four measurement campaigns match the theoretical
+complexities, and an attack-by-scenario matrix shows that each attack only
+breaks the flaw it targets, while a properly generated key resists all seven.
+The measurements lead to six key-generation rules and to a triage tool that
+chains the attacks against a key whose weakness is not disclosed. Finally, a
+simulation of Shor's quantum algorithm shows that a quantum computer would break
+even a well-generated key, which calls for post-quantum cryptography.
+
+\medskip
+\noindent\textbf{Keywords:} RSA, cryptanalysis, factorisation, Fermat, Pollard,
+Wiener, batch GCD, key generation, Shor's algorithm.

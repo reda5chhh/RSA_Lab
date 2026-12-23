@@ -1,0 +1,56 @@
+\chapter[Contre-mesures]{Contre-mesures :\\ se protéger contre ces attaques}
+\label{ch:contremesures}
+
+Chaque attaque du chapitre~\ref{ch:attaques} exploite un défaut de génération
+précis ; s'en protéger revient donc à générer correctement ses clés et à
+chiffrer avec un bourrage. Les six règles suivantes découlent uniquement des
+mesures des chapitres~\ref{ch:resultats} et~\ref{ch:matrice}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{c >{\raggedright}p{3.6cm} X}
+\toprule
+\textbf{N\textsuperscript{o}} & \textbf{Règle} & \textbf{Justification mesurée} \\
+\midrule
+1 & Module d'au moins $2048$ bits, $p$ et $q$ de même taille &
+La division successive double tous les deux bits (figure~\ref{fig:trial}) ;
+$\rho$ ne dépasse pas quelques dizaines de bits de facteur. \\
+\addlinespace
+2 & $p$ et $q$ tirés indépendamment ; rejet si $|p-q| < 2^{b/2-100}$ &
+Fermat casse un écart de $2^{33}$ sur $128$ bits en une itération
+(figure~\ref{fig:fermat}). Ne jamais prendre « le premier qui suit $p$ ». \\
+\addlinespace
+3 & Générateur d'aléa cryptographique correctement initialisé &
+Seule défense contre le PGCD par lots, qui vérifie des milliers de clés en
+quelques secondes (figure~\ref{fig:gcd}). \\
+\addlinespace
+4 & $e = 65537$, et $d$ déduit de $e$ ; vérifier $d > n^{1/4}$ &
+Wiener casse un petit $d$ en $38$ réduites, quelle que soit la taille de $n$
+(figure~\ref{fig:matrice}). \\
+\addlinespace
+5 & Bourrage aléatoire OAEP pour tout chiffrement &
+Sans bourrage, un message court chiffré avec $e = 3$ se retrouve par une simple
+racine cubique. \\
+\addlinespace
+6 & Auditer son propre parc de clés par PGCD par lots &
+La détection est exacte, sans faux positif, pour un coût négligeable. \\
+\bottomrule
+\end{tabularx}
+\caption{Règles de génération de clés RSA et mesures qui les justifient.}
+\label{tab:recommandations}
+\end{table}
+
+La règle~2 reprend la marge imposée par la norme FIPS~186-5~\cite{fips}. Quant
+à l'exigence historique de « premiers forts », la matrice montre qu'elle
+neutralise bien Pollard $p-1$ ; mais un premier de $1024$ bits tiré au hasard a
+une probabilité négligeable d'avoir un $p-1$ friable, si bien qu'elle n'est
+utile qu'en présence d'un générateur biaisé.
+
+Ces six règles protègent contre toutes les attaques classiques étudiées, mais
+pas contre un ordinateur quantique : face à l'algorithme de Shor
+(chapitre~\ref{ch:shor}), la seule parade est la migration vers la cryptographie
+post-quantique.
+
+Le document \texttt{report/recommendations.md} reprend ces règles en détail,
+attaque par attaque, avec les chiffres correspondants.

@@ -1,0 +1,57 @@
+attack,scenario,success,seconds,iterations,reason
+Division successive,clé saine,0,1.1545,2000000,iteration limit reached
+Division successive,primes proches,0,1.0998,2000000,iteration limit reached
+Division successive,prime partagé,0,1.1606,2000000,iteration limit reached
+Division successive,petit d,0,1.1011,2000000,iteration limit reached
+Division successive,p-1 friable,0,1.3911,2000000,iteration limit reached
+Division successive,facteur 22 bits,1,0.6756,1270904,factor found
+Division successive,facteur 40 bits,0,1.0631,2000000,iteration limit reached
+Division successive,petit e sans padding,0,1.0322,2000000,iteration limit reached
+Fermat,clé saine,0,5.0006,3640320,timeout
+Fermat,primes proches,1,0.0,1,factor found
+Fermat,prime partagé,0,5.0002,3440640,timeout
+Fermat,petit d,0,5.0,3661824,timeout
+Fermat,p-1 friable,0,5.0033,3006464,timeout
+Fermat,facteur 22 bits,0,5.001,3078144,timeout
+Fermat,facteur 40 bits,0,5.0007,2457600,timeout
+Fermat,petit e sans padding,0,5.0006,2251776,timeout
+GCD par lots,clé saine,0,0.0001,2,no prime shared with the other moduli
+GCD par lots,primes proches,0,0.0,2,no prime shared with the other moduli
+GCD par lots,prime partagé,1,0.0001,2,factor found
+GCD par lots,petit d,0,0.0,2,no prime shared with the other moduli
+GCD par lots,p-1 friable,0,0.0,2,no prime shared with the other moduli
+GCD par lots,facteur 22 bits,0,0.0,2,no prime shared with the other moduli
+GCD par lots,facteur 40 bits,0,0.0,2,no prime shared with the other moduli
+GCD par lots,petit e sans padding,0,0.0,2,no prime shared with the other moduli
+Pollard p-1,clé saine,0,5.0,95871,timeout
+Pollard p-1,primes proches,0,5.0001,107397,timeout
+Pollard p-1,prime partagé,0,5.0,120361,timeout
+Pollard p-1,petit d,0,5.0,111590,timeout
+Pollard p-1,p-1 friable,1,0.0411,1118,factor found
+Pollard p-1,facteur 22 bits,1,1.0089,18962,factor found
+Pollard p-1,facteur 40 bits,0,5.0,130717,timeout
+Pollard p-1,petit e sans padding,0,5.0001,133777,timeout
+Pollard rho,clé saine,0,5.0001,668928,timeout
+Pollard rho,primes proches,0,5.0005,793472,timeout
+Pollard rho,prime partagé,0,5.0003,916352,timeout
+Pollard rho,petit d,0,5.0003,871552,timeout
+Pollard rho,p-1 friable,0,5.0004,923008,timeout
+Pollard rho,facteur 22 bits,1,0.0119,2048,factor found
+Pollard rho,facteur 40 bits,0,5.0006,768000,timeout
+Pollard rho,petit e sans padding,0,5.0,669824,timeout
+Wiener,clé saine,0,0.0,13,no convergent gives a factorisation: d is not small
+Wiener,primes proches,0,0.0,15,no convergent gives a factorisation: d is not small
+Wiener,prime partagé,0,0.0,15,no convergent gives a factorisation: d is not small
+Wiener,petit d,1,0.0002,38,factor found
+Wiener,p-1 friable,0,0.0,13,no convergent gives a factorisation: d is not small
+Wiener,facteur 22 bits,0,0.0,8,no convergent gives a factorisation: d is not small
+Wiener,facteur 40 bits,0,0.0,10,no convergent gives a factorisation: d is not small
+Wiener,petit e sans padding,0,0.0,3,no convergent gives a factorisation: d is not small
+Racine e-ième,clé saine,0,0.0,1,c is not a perfect e-th power: the message wrapped around n
+Racine e-ième,primes proches,0,0.0,1,c is not a perfect e-th power: the message wrapped around n
+Racine e-ième,prime partagé,0,0.0,1,c is not a perfect e-th power: the message wrapped around n
+Racine e-ième,petit d,0,0.0069,1,c is not a perfect e-th power: the message wrapped around n
+Racine e-ième,p-1 friable,0,0.0,1,c is not a perfect e-th power: the message wrapped around n
+Racine e-ième,facteur 22 bits,0,0.0,1,c is not a perfect e-th power: the message wrapped around n
+Racine e-ième,facteur 40 bits,0,0.0,1,c is not a perfect e-th power: the message wrapped around n
+Racine e-ième,petit e sans padding,1,0.0,1,e-th root is exact

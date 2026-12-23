@@ -1,0 +1,131 @@
+\chapter[Principe cryptographique]{Principe cryptographique :\\ le fonctionnement de RSA}
+\label{ch:fondements}
+
+Ce chapitre rappelle le fonctionnement de RSA et démontre le résultat sur lequel
+repose tout le projet : connaître un seul facteur premier du module suffit à
+reconstruire la clé privée.
+
+\section{Génération des clés}
+
+\begin{definition}[Indicatrice d'Euler]
+Pour $n \ge 1$, $\varphi(n)$ est le nombre d'entiers de $\{1, \dots, n\}$
+premiers avec $n$. Pour $n = pq$, produit de deux premiers distincts,
+$\varphi(n) = (p-1)(q-1)$.
+\end{definition}
+
+\begin{algorithm}[H]
+\caption{Génération d'une clé RSA}
+\label{alg:keygen}
+\Entree{une taille $b$ en bits, un exposant public $e$ (en pratique $65537$)}
+\Sortie{la clé publique $(n, e)$ et la clé privée $(n, d)$}
+choisir deux premiers $p$ et $q$ de $b/2$ bits chacun\;
+$n \gets p \cdot q$\;
+$\varphi \gets (p-1)(q-1)$\;
+\Si{$\operatorname{pgcd}(e, \varphi) \neq 1$}{recommencer à l'étape 1\;}
+$d \gets e^{-1} \bmod \varphi$ \tcp*{Euclide étendu}
+\Retour{$(n, e)$, $(n, d)$}
+\end{algorithm}
+
+L'inverse modulaire de l'étape~5 s'obtient par l'algorithme d'Euclide étendu,
+qui fournit des entiers $x, y$ tels que $e x + \varphi y = \operatorname{pgcd}(e,
+\varphi) = 1$ ; on a alors $e x \equiv 1 \pmod{\varphi}$, donc $d = x \bmod
+\varphi$. Son coût est $O(\log \varphi)$ divisions.
+
+\section{Un exemple complet}
+
+Le tableau~\ref{tab:jouet} déroule l'algorithme~\ref{alg:keygen} sur des
+nombres assez petits pour être vérifiés à la main.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Étape} & \textbf{Calcul} & \textbf{Valeur} \\
+\midrule
+Premiers & $p, q$ & $61$, $53$ \\
+Module & $n = 61 \times 53$ & $3233$ \\
+Indicatrice & $\varphi = 60 \times 52$ & $3120$ \\
+Exposant public & $e$, avec $\operatorname{pgcd}(17, 3120) = 1$ & $17$ \\
+Euclide étendu & $17 \times (-367) + 3120 \times 2 = 1$ & $x = -367$ \\
+Exposant privé & $d = -367 \bmod 3120$ & $2753$ \\
+\midrule
+Chiffrement & $c = 65^{17} \bmod 3233$ & $2790$ \\
+Déchiffrement & $m = 2790^{2753} \bmod 3233$ & $65$ \\
+\bottomrule
+\end{tabular}
+\caption{RSA sur un exemple jouet : $p = 61$, $q = 53$, $m = 65$.}
+\label{tab:jouet}
+\end{table}
+
+\section{Pourquoi le déchiffrement fonctionne}
+
+Le chiffrement calcule $c = m^e \bmod n$, le déchiffrement $c^d \bmod n$. Comme
+$ed \equiv 1 \pmod{\varphi(n)}$, il existe un entier $k$ tel que $ed = 1 +
+k\varphi(n)$. Si $\operatorname{pgcd}(m, n) = 1$, le théorème d'Euler donne
+$m^{\varphi(n)} \equiv 1 \pmod n$, d'où
+\[
+c^d \equiv m^{ed} = m \cdot \left(m^{\varphi(n)}\right)^k \equiv m \pmod n .
+\]
+Le cas $\operatorname{pgcd}(m, n) \neq 1$ se traite séparément modulo $p$ et
+modulo $q$, puis se recolle par le théorème des restes chinois : l'égalité vaut
+pour tout $m \in [0, n)$.
+
+\section{Factoriser, c'est casser}
+
+\begin{theoreme}
+\label{th:factoriser}
+Soit $(n, e)$ une clé publique RSA avec $n = pq$. La connaissance d'un seul
+facteur premier $p$ de $n$ permet de calculer la clé privée $d$ en temps
+polynomial en $\log n$.
+\end{theoreme}
+
+\begin{proof}
+On obtient $q = n / p$ par une division exacte, puis $\varphi(n) = (p-1)(q-1)$,
+enfin $d = e^{-1} \bmod \varphi(n)$ par l'algorithme d'Euclide étendu. Chaque
+étape coûte au plus $O(\log^2 n)$ opérations binaires.
+\end{proof}
+
+Ce théorème structure tout le projet : à une exception près, chaque attaque
+étudiée n'a qu'un seul but, \emph{produire un facteur de $n$}. Le module
+\texttt{recover.py} se charge ensuite du reste et vérifie la clé obtenue en
+chiffrant puis déchiffrant un message test. Si $p = q$, l'indicatrice vaut
+$p(p-1)$, cas que le module traite aussi.
+
+La réciproque, en revanche, n'est pas démontrée : rien n'exclut qu'on puisse
+retrouver $m$ sans factoriser $n$. La sécurité pratique de RSA repose donc sur
+la difficulté \emph{conjecturée} de la factorisation --- et, c'est l'objet de ce
+rapport, sur l'absence de structure exploitable dans $p$ et $q$.
+
+\section{Test de primalité de Miller--Rabin}
+
+La génération des clés a besoin de grands nombres premiers, et donc d'un test
+de primalité rapide.
+
+\begin{theoreme}
+Soit $n$ un premier impair, $n - 1 = 2^s t$ avec $t$ impair, et $a$ un entier
+non divisible par $n$. Alors $a^t \equiv 1 \pmod n$, ou il existe $i < s$ tel
+que $a^{2^i t} \equiv -1 \pmod n$.
+\end{theoreme}
+
+\begin{proof}[Idée de la preuve]
+Par le petit théorème de Fermat, $a^{2^s t} = a^{n-1} \equiv 1$. En remontant
+la suite des racines carrées successives, on s'arrête soit sur $a^t \equiv 1$,
+soit sur une valeur dont le carré vaut $1$ sans valoir $1$ elle-même. Or modulo
+un premier, $1$ n'a que deux racines carrées : $1$ et $-1$.
+\end{proof}
+
+Une base $a$ qui viole cette propriété prouve que $n$ est composé. Pour un $n$
+composé, au moins trois bases sur quatre en sont des témoins : $40$ bases
+aléatoires laissent une probabilité d'erreur inférieure à $4^{-40} = 2^{-80}$.
+En dessous de $3{,}3 \times 10^{24}$, il est prouvé que les treize premiers
+nombres premiers suffisent comme bases~\cite{sorenson} : le test devient alors
+déterministe. C'est la stratégie retenue dans \texttt{core.py}.
+
+\begin{aretenir}
+\begin{itemize}
+  \item La clé privée se déduit de $\varphi(n)$, qui se déduit de $p$ et $q$.
+  \item Un seul facteur de $n$ suffit donc à casser la clé (théorème~\ref{th:factoriser}).
+  \item Toute la sécurité repose sur la difficulté de factoriser $n$ --- et donc
+  sur la façon dont $p$ et $q$ ont été choisis.
+\end{itemize}
+\end{aretenir}

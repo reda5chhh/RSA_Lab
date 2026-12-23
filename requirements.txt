@@ -1,0 +1,9 @@
+gmpy2==2.3.2
+matplotlib==3.11.2
+numpy==2.5.5
+pycryptodome==4.8.0
+pylatexenc==2.11
+pytest==9.2.0
+qiskit-aer==0.18.4
+qiskit==2.6.3
+streamlit==1.68.0

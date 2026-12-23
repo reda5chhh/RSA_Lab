@@ -1,0 +1,162 @@
+\chapter{Implémentation}
+\label{ch:conception}
+
+\section{Exigences}
+
+Le laboratoire a été construit autour de cinq exigences, fixées dès le départ :
+
+\begin{enumerate}
+  \item \textbf{Algorithmes écrits à la main.} Chaque attaque est implémentée
+  sans bibliothèque de factorisation, afin d'en maîtriser chaque ligne. Les
+  primitives entières de Python (\texttt{pow}, \texttt{math.gcd},
+  \texttt{math.isqrt}) sont autorisées ; \texttt{gmpy2} ne sert qu'à vérifier
+  les résultats dans les tests.
+  \item \textbf{Reproductibilité.} Toute clé provient d'un générateur
+  pseudo-aléatoire ensemencé : une même graine redonne la même clé.
+  \item \textbf{Arrêt propre.} Toute attaque accepte un budget en itérations et
+  en temps, et s'arrête en indiquant pourquoi.
+  \item \textbf{Tests systématiques.} Chaque module est couvert par des tests
+  \texttt{pytest}.
+  \item \textbf{Documentation mathématique.} Chaque fonction explique, dans sa
+  documentation, pourquoi l'algorithme fonctionne et quand il échoue.
+\end{enumerate}
+
+\section{Architecture en couches}
+
+Le code est organisé en six couches ; chacune n'utilise que celles situées
+en dessous d'elle (figure~\ref{fig:architecture}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  couche/.style={draw=emsigris,fill=fondclair,rounded corners=2pt,
+    minimum width=12.4cm,minimum height=0.95cm,align=left,text width=12cm,
+    font=\small},
+  num/.style={font=\small\bfseries\color{white},fill=emsirouge,circle,
+    inner sep=1.5pt,minimum size=0.55cm}]
+\node[couche] (c6) at (0,6.3) {\textbf{Communication}\quad rapport, recommandations, diapositives, démonstration};
+\node[couche] (c5) at (0,5.05) {\textbf{Mesure}\quad \texttt{experiments/} $\rightarrow$ \texttt{data/results/*.csv} et \texttt{report/figures/*.png}};
+\node[couche] (c4) at (0,3.8) {\textbf{Orchestration}\quad \texttt{triage.py}, \texttt{cli.py}, \texttt{samples.py} (jeu d'essai)};
+\node[couche] (c3) at (0,2.55) {\textbf{Attaques}\quad \texttt{attacks/} : trial, fermat, gcd, pollard\_pm1, rho, wiener, racine $e$-ième};
+\node[couche] (c2) at (0,1.3) {\textbf{Reconstruction}\quad \texttt{recover.py} : un facteur $p$ $\rightarrow$ $q$, $\varphi(n)$, $d$, vérification};
+\node[couche] (c1) at (0,0.05) {\textbf{Fondations}\quad \texttt{core.py} : arithmétique, primalité, générateurs de clés saines \emph{et} faibles};
+\foreach \i in {1,...,6} {\node[num] at ($(c\i.west)+(-0.45,0)$) {\i};}
+\draw[emsirouge,line width=1pt,-{Stealth[length=6pt]}] ($(c1.east)+(0.35,0)$) -- node[right,font=\footnotesize\color{emsigris},align=left]{chaque couche\\utilise celles\\du dessous} ($(c6.east)+(0.35,0)$);
+\end{tikzpicture}
+\caption{Architecture du laboratoire. Les tests couvrent l'ensemble des couches.}
+\label{fig:architecture}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\ttfamily}l X r}
+\toprule
+\textbf{\normalfont Module} & \textbf{Rôle} & \textbf{Lignes} \\
+\midrule
+core.py & arithmétique, Miller--Rabin, génération de clés saines et faibles, RSA & 350 \\
+recover.py & reconstruction et vérification de la clé à partir d'un facteur & 29 \\
+attacks/\_\_init\_\_.py & contrat commun \texttt{AttackResult} et \texttt{Budget}, racine $e$-ième & 83 \\
+attacks/trial.py & division successive & 50 \\
+attacks/fermat.py & factorisation de Fermat & 44 \\
+attacks/gcd.py & PGCD par paires et par lots & 115 \\
+attacks/pollard\_pm1.py & Pollard $p-1$, deux phases & 66 \\
+attacks/rho.py & Pollard $\rho$ avec lots de Brent & 90 \\
+attacks/wiener.py & fractions continues et attaque de Wiener & 61 \\
+triage.py & enchaînement des attaques, lecture des fichiers d'entrée & 238 \\
+cli.py & interface en ligne de commande & 101 \\
+samples.py & génération du jeu d'essai & 87 \\
+\bottomrule
+\end{tabularx}
+\caption{Modules du paquet \texttt{rsalab}.}
+\label{tab:modules}
+\end{table}
+
+\section{Un contrat commun à toutes les attaques}
+
+Toutes les attaques sur une clé isolée renvoient le même objet, et acceptent le
+même budget. C'est ce contrat qui permet au triage et à la matrice de scénarios
+d'appeler n'importe quelle attaque de la même manière.
+
+\lstinputlisting[firstline=15,lastline=30,firstnumber=15,
+  caption={Le résultat commun à toutes les attaques (\texttt{attacks/\_\_init\_\_.py}).}]
+  {../rsalab/attacks/__init__.py}
+
+Le champ \texttt{reason} est essentiel : un échec n'est jamais muet. Il dit
+« délai dépassé », « limite d'itérations atteinte » ou « $n$ est premier »,
+et cette information sert ensuite à caractériser la clé. L'extrait suivant
+montre comment l'algorithme~\ref{alg:fermat} se traduit en code, budget compris.
+
+\lstinputlisting[firstline=27,lastline=44,firstnumber=27,
+  caption={Cœur de la factorisation de Fermat (\texttt{attacks/fermat.py}).}]
+  {../rsalab/attacks/fermat.py}
+
+\section{Planter les faiblesses : un générateur par attaque}
+
+Le choix de conception central est de disposer, à côté du générateur sain,
+d'un générateur affaibli pour chaque attaque (tableau~\ref{tab:generateurs}).
+Comme la faiblesse est plantée, la bonne réponse est toujours connue : un test
+peut vérifier non seulement que la clé tombe, mais qu'elle tombe sous
+\emph{la bonne} attaque.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{l >{\ttfamily\raggedright}X l}
+\toprule
+\textbf{Faiblesse plantée} & \textbf{\normalfont Générateur} & \textbf{Attaque visée} \\
+\midrule
+facteur petit & keygen(shared\_prime=petit premier) & division, $\rho$ \\
+premiers proches & keygen(close\_primes\_gap=écart) & Fermat \\
+premier partagé & keygen(shared\_prime=p), generate\_batch & PGCD \\
+$p-1$ puissance-friable & keygen\_smooth, smooth\_prime & Pollard $p-1$ \\
+exposant privé petit & keygen\_small\_d & Wiener \\
+$e = 3$, message court & keygen(e=3) & racine $e$-ième \\
+\emph{aucune} & keygen() & \emph{aucune ne doit réussir} \\
+\bottomrule
+\end{tabularx}
+\caption{À chaque faiblesse son générateur et son attaque.}
+\label{tab:generateurs}
+\end{table}
+
+Un générateur supplémentaire, \texttt{safe\_prime}, produit des \emph{premiers
+sûrs} ($p - 1 = 2r$ avec $r$ premier). Il sert à neutraliser volontairement
+Pollard $p-1$ pour isoler Pollard $\rho$ dans les expériences.
+
+\section{Stratégie de test}
+
+Le laboratoire comporte $129$ tests, exécutés en environ deux minutes. Ils
+relèvent de trois familles :
+
+\begin{itemize}
+  \item \textbf{Vérifications croisées.} Les primitives écrites à la main
+  (Euclide étendu, inverse modulaire, racine entière, primalité) sont comparées à
+  \texttt{gmpy2} et \texttt{pycryptodome} sur des centaines de valeurs
+  aléatoires, et les clés générées sont validées par \texttt{pycryptodome}.
+  \item \textbf{Réussite ciblée.} Chaque attaque doit casser une clé portant sa
+  faiblesse, et retrouver exactement $(p, q)$.
+  \item \textbf{Échec attendu.} Chaque attaque doit \emph{échouer} proprement,
+  avec la bonne raison, sur des clés qui doivent lui résister ; le triage doit
+  laisser intacte la clé saine.
+\end{itemize}
+
+Ces tests ont révélé trois défauts réels au cours du développement : la gestion
+des cycles dans Pollard $\rho$, la confusion entre friable et
+puissance-friable dans le générateur de clés, et un oubli dans la lecture des
+fichiers CSV, qui désactivait silencieusement la recherche de premier partagé.
+
+\section{Reproductibilité}
+
+Un audit final a été mené sur une copie neuve du dépôt, avec un environnement
+Python neuf : installation, tests, régénération des quatre figures, défi sur un
+jeu d'essai régénéré et compilation de ce rapport ont tous abouti. La
+comparaison avec les résultats d'origine montre que les clés, les verdicts et
+le nombre d'itérations des attaques victorieuses sont identiques. Seuls varient
+les temps, et le nombre d'itérations atteint par une attaque qui expire --- qui
+n'est qu'un temps déguisé.
+
+\begin{aretenir}
+Le générateur pseudo-aléatoire ensemencé est un choix \emph{pédagogique} : il
+rend chaque expérience rejouable. En production, il serait précisément la
+faiblesse exploitée par le PGCD par lots.
+\end{aretenir}

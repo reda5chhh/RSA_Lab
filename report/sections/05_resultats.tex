@@ -1,0 +1,104 @@
+\chapter[Expérimentations]{Expérimentations :\\ paramètres testés et mesures}
+\label{ch:resultats}
+
+\section{Protocole}
+
+Chaque campagne de mesure est un script de \texttt{experiments/}, qui écrit ses
+données brutes dans \texttt{data/results/} et sa figure dans
+\texttt{report/figures/}. Les clés sont générées avec des graines fixes, et
+chaque point est la médiane de cinq clés différentes lorsque le temps de calcul
+le permet. Les temps absolus dépendent de la machine et de l'interpréteur Python
+; les conclusions portent donc sur les \emph{pentes}, qui, elles, n'en
+dépendent pas.
+
+\section{Division successive : le coût contre la taille du module}
+
+La première campagne factorise des modules de $24$ à $56$ bits, par pas de
+quatre bits, avec cinq clés par taille.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{trial_vs_size.png}
+\caption{Temps médian de la division successive en fonction de la taille du
+module. Échelle verticale logarithmique ; la droite pointillée est la pente
+théorique $2^{b/2}$.}
+\label{fig:trial}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\csvreader[
+  tabular=rrr,
+  table head=\toprule \textbf{Taille (bits)} & \textbf{Divisions testées (médiane)} & \textbf{Temps médian (s)} \\ \midrule,
+  table foot=\bottomrule,
+  late after line=\\
+]{../data/results/trial_vs_size.csv}{bits=\bits, median_iterations=\iter, median_seconds_text=\sec}%
+{\bits & \iter & \sec}
+\caption{Division successive : valeurs mesurées.}
+\label{tab:trial}
+\end{table}
+
+\paragraph{Analyse} Les points mesurés se superposent à la droite théorique sur
+toute la plage : chaque gain de quatre bits multiplie le temps par quatre
+environ. Le temps passe d'une fraction de milliseconde à $24$ bits à une dizaine
+de secondes à $56$ bits. Prolongée jusqu'à $2048$ bits, cette droite donne un
+temps sans commune mesure avec l'âge de l'univers : contre la division
+successive, \emph{la taille du module suffit}.
+
+\section{Fermat : le coût contre l'écart \texorpdfstring{$|p - q|$}{|p-q|}}
+
+La deuxième campagne fixe la taille du module à $128$ bits et fait varier
+l'écart $|p - q|$ de $2^{28}$ à $2^{45}$, avec cinq clés par écart.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\linewidth]{fermat_vs_gap.png}
+\caption{Factorisation de Fermat sur des modules de $128$ bits. En haut, les
+itérations mesurées et la prédiction $(p-q)^2/(8\sqrt{n})$ ; en bas, le temps
+correspondant.}
+\label{fig:fermat}
+\end{figure}
+
+\paragraph{Analyse} L'accord avec la formule du chapitre~\ref{ch:attaques} est
+remarquable : dès que le nombre d'itérations dépasse quelques unités, l'écart
+entre mesure et théorie est inférieur à $1\,\%$, sur plus de six ordres de
+grandeur. En dessous d'un écart de $2^{33}$, soit environ $n^{1/4}$, une seule
+itération suffit ; le palier visible à gauche vient de ce qu'au moins une valeur
+de $a$ est toujours testée. Au-delà, chaque doublement de l'écart multiplie le
+coût par quatre. La conclusion est importante : \emph{ici, la taille du module
+ne protège pas}. Seul compte l'écart entre les deux premiers.
+
+\section{PGCD par lots : le coût contre la taille du parc}
+
+La troisième campagne génère des lots de $50$ à $3200$ clés de $256$ bits,
+contenant chacun deux premiers partagés, puis compare les deux stratégies de
+recherche. Une seconde série plante de $0$ à $50$ premiers partagés dans un lot
+de $200$ clés pour mesurer la qualité de la détection.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{gcd_scaling.png}
+\caption{À gauche, temps de recherche par paires et par lots. À droite, clés
+vulnérables plantées et clés retrouvées par le PGCD par lots.}
+\label{fig:gcd}
+\end{figure}
+
+\paragraph{Analyse} La recherche par paires croît en $N^2$ : elle demande de
+l'ordre d'une seconde pour $1600$ clés et n'a pas été poursuivie au-delà. Le
+PGCD par lots croît quasi linéairement et traite $3200$ clés en moins de deux
+secondes. La détection est exacte : quel que soit le nombre de premiers
+plantés, \emph{toutes} les clés concernées sont retrouvées et \emph{aucune}
+clé saine n'est signalée. Cette attaque ne dépend ni de la taille des clés ni de
+la puissance de calcul de l'attaquant, mais uniquement de la qualité de l'aléa
+utilisé à la génération.
+
+\begin{aretenir}
+\begin{itemize}
+  \item Division successive : le coût double tous les deux bits ; la taille
+  protège.
+  \item Fermat : le coût suit $(p-q)^2/(8\sqrt{n})$ à moins de $1\,\%$ ; c'est
+  l'écart qui protège, pas la taille.
+  \item PGCD par lots : des milliers de clés vérifiées en quelques secondes,
+  détection exacte ; seul l'aléa protège.
+\end{itemize}
+\end{aretenir}

@@ -1,0 +1,54 @@
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{}
+
+\paragraph{Contexte} Publié en 1977, RSA reste l'un des cryptosystèmes à clé
+publique les plus déployés : certificats TLS, signatures de logiciels, cartes à
+puce, échanges de clés. Sa sécurité repose sur une asymétrie simple à énoncer :
+multiplier deux grands nombres premiers est immédiat, retrouver ces deux
+facteurs à partir de leur produit ne l'est pas.
+
+\paragraph{Problématique} Cette asymétrie n'est pas absolue. Elle suppose que
+les nombres premiers $p$ et $q$ ont été tirés correctement : de taille égale,
+indépendamment l'un de l'autre, avec une véritable source d'aléa. Il suffit
+qu'une seule de ces conditions soit violée pour que des algorithmes connus
+depuis des décennies --- parfois des siècles --- retrouvent la clé privée en
+quelques millisecondes. Ce n'est pas une hypothèse d'école : en 2012, deux
+études indépendantes ont trouvé des dizaines de milliers de clés RSA réellement
+déployées sur Internet qui partageaient un facteur premier avec une autre
+clé~\cite{heninger,lenstra}. D'où la question qui guide ce travail :
+
+\begin{aretenir}[Question étudiée]
+Quelles conditions, précisément, rendent une clé RSA cassable, et à quel coût ?
+\end{aretenir}
+
+\paragraph{Objectifs} Le projet poursuit quatre objectifs :
+\begin{enumerate}
+  \item implémenter à la main les principales attaques par factorisation et sur
+  les clés faibles, afin d'en maîtriser chaque étape ;
+  \item \emph{mesurer} leur coût réel et le confronter à la théorie ;
+  \item établir, à partir des seules mesures, des règles concrètes de génération
+  de clés ;
+  \item disposer d'un outil capable de traiter une clé dont la faiblesse n'est
+  pas annoncée, pour le défi final du module.
+\end{enumerate}
+
+\paragraph{Démarche} Toutes les clés étudiées sont générées par le laboratoire
+lui-même, avec un défaut planté volontairement et un germe aléatoire fixé. Cette
+démarche contrôlée a un double avantage : la bonne réponse est toujours connue à
+l'avance, ce qui rend chaque résultat vérifiable, et toute expérience peut être
+rejouée à l'identique. Aucun système réel n'est visé.
+
+\paragraph{Organisation du rapport} Le rapport va de la problématique aux
+contre-mesures, en huit étapes. Le chapitre~\ref{ch:fondements} présente le
+principe cryptographique de RSA et établit le lien entre factorisation et clé
+privée. Le chapitre~\ref{ch:attaques} expose la cryptanalyse : les sept
+faiblesses exploitées, chacune avec son principe, son algorithme, un exemple
+chiffré et sa complexité. Le chapitre~\ref{ch:defi} détaille la méthodologie,
+c'est-à-dire les étapes de l'attaque d'une clé inconnue. Le
+chapitre~\ref{ch:conception} décrit l'implémentation du laboratoire. Le
+chapitre~\ref{ch:resultats} présente les expérimentations (paramètres et
+scénarios testés), le chapitre~\ref{ch:matrice} leurs résultats, et le
+chapitre~\ref{ch:contremesures} les contre-mesures qui en découlent. Le
+chapitre~\ref{ch:shor} ouvre enfin sur la menace quantique : l'algorithme de
+Shor, qui casse même une clé correctement générée.

@@ -1,0 +1,152 @@
+% Compilation : latexmk -pdf main.tex   (ou make report depuis la racine)
+\documentclass[11pt,a4paper,oneside]{report}
+
+% --- Langue et polices ---------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.6cm,right=2.4cm,headheight=28pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.12}
+
+% --- Mathématiques -------------------------------------------------------------
+\usepackage{amsmath,amssymb,amsthm}
+
+% --- Couleurs : celles du logo EMSI --------------------------------------------
+\usepackage{xcolor}
+\definecolor{emsigris}{HTML}{3F3A34}
+\definecolor{emsirouge}{HTML}{8E2A2A}
+\definecolor{fondclair}{HTML}{F6F4F1}
+\definecolor{filet}{HTML}{CFC9C1}
+
+% --- Figures, tableaux, algorithmes, code --------------------------------------
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{csvsimple}
+\usepackage[font=small,labelfont={bf,color=emsigris},labelsep=period]{caption}
+\usepackage[french,ruled,vlined,linesnumbered]{algorithm2e}
+\SetAlCapSty{textbf}
+\SetAlgoCaptionSeparator{.}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.misc,shapes.geometric,calc,babel}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% --- Mise en page : titres, en-têtes -------------------------------------------
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\color{emsigris}}
+  {\scshape\large\color{emsirouge}\chaptertitlename~\thechapter}
+  {4pt}
+  {\Huge\bfseries}
+  [\vspace{4pt}{\color{emsirouge}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{26pt}
+\titleformat{\section}{\Large\bfseries\color{emsigris}}{\color{emsirouge}\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{emsigris}}{\thesubsection}{0.8em}{}
+\titleformat{\paragraph}[runin]{\bfseries\color{emsigris}}{}{0pt}{}[.]
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\small\color{emsigris}\nouppercase{\leftmark}}
+\fancyhead[R]{\includegraphics[height=14pt]{logo_emsi.png}}
+\fancyfoot[L]{\small\color{emsigris}Cryptanalyse de RSA}
+\fancyfoot[R]{\small\color{emsigris}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{filet}\hrule height\headrulewidth}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\small\color{emsigris}\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% --- Encadrés ------------------------------------------------------------------
+\newtcolorbox{aretenir}[1][À retenir]{enhanced,breakable,colback=fondclair,
+  colframe=emsigris,boxrule=0.6pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,
+  fonttitle=\bfseries,coltitle=white,colbacktitle=emsigris,title=#1}
+\newtcolorbox{afaire}[1][À compléter]{enhanced,breakable,colback=emsirouge!6,
+  colframe=emsirouge,boxrule=0.8pt,arc=2pt,left=8pt,right=8pt,
+  fonttitle=\bfseries,coltitle=white,colbacktitle=emsirouge,title=#1}
+
+% --- Code ----------------------------------------------------------------------
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{emsirouge}\bfseries,
+  commentstyle=\color{emsigris!70}\itshape,
+  stringstyle=\color{emsigris},
+  backgroundcolor=\color{fondclair},
+  frame=leftline,framerule=2pt,rulecolor=\color{emsirouge},
+  xleftmargin=10pt,framexleftmargin=6pt,
+  numbers=left,numberstyle=\tiny\color{emsigris!60},
+  breaklines=true,columns=flexible,keepspaces=true,showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ç}{{\c c}}1
+           {É}{{\'E}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {û}{{\^u}}1 {±}{{$\pm$}}1
+}
+
+% --- Théorèmes -----------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theoreme}{Théorème}[chapter]
+\theoremstyle{definition}
+\newtheorem{definition}{Définition}[chapter]
+
+\newcommand{\Z}{\mathbb{Z}}
+
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Cryptanalyse de RSA : factorisation et clés faibles},
+            pdfauthor={Mohamed Reda CHOUIKH, Mohamed WADI, Alaadine KHASSALI}}
+
+\begin{document}
+
+\pagenumbering{alph}
+\input{sections/00_garde}
+
+\pagenumbering{roman}
+\input{sections/00_liminaires}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\listofalgorithms
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+\input{sections/01_introduction}
+\input{sections/02_fondements}
+\input{sections/03_attaques}
+\input{sections/07_defi}
+\input{sections/04_conception}
+\input{sections/05_resultats}
+\input{sections/06_matrice}
+\input{sections/06_contremesures}
+\input{sections/06_shor}
+\input{sections/08_conclusion}
+
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Bibliographie}
+\bibitem{rsa} R.~L. Rivest, A.~Shamir, L.~Adleman, \emph{A method for obtaining digital signatures and public-key cryptosystems}, Communications of the ACM 21(2), 1978.
+\bibitem{pollard74} J.~M. Pollard, \emph{Theorems on factorization and primality testing}, Proc. Cambridge Philos. Soc. 76, 1974.
+\bibitem{pollard75} J.~M. Pollard, \emph{A Monte Carlo method for factorization}, BIT Numerical Mathematics 15, 1975.
+\bibitem{brent} R.~P. Brent, \emph{An improved Monte Carlo factorization algorithm}, BIT 20, 1980.
+\bibitem{wiener} M.~J. Wiener, \emph{Cryptanalysis of short RSA secret exponents}, IEEE Trans. Information Theory 36(3), 1990.
+\bibitem{boneh} D.~Boneh, \emph{Twenty years of attacks on the RSA cryptosystem}, Notices of the AMS 46(2), 1999.
+\bibitem{bernstein} D.~J. Bernstein, \emph{How to find smooth parts of integers}, 2004.
+\bibitem{heninger} N.~Heninger, Z.~Durumeric, E.~Wustrow, J.~A. Halderman, \emph{Mining your Ps and Qs: Detection of widespread weak keys in network devices}, USENIX Security, 2012.
+\bibitem{lenstra} A.~K. Lenstra et~al., \emph{Ron was wrong, Whit is right}, Cryptology ePrint Archive 2012/064.
+\bibitem{sorenson} J.~Sorenson, J.~Webster, \emph{Strong pseudoprimes to twelve prime bases}, Mathematics of Computation 86, 2017.
+\bibitem{fips} NIST, \emph{FIPS 186-5: Digital Signature Standard (DSS)}, 2023.
+\bibitem{shor} P.~W. Shor, \emph{Algorithms for quantum computation: discrete logarithms and factoring}, Proc. 35th IEEE FOCS, 1994.
+\bibitem{gidney} C.~Gidney, \emph{How to factor 2048 bit RSA integers with less than a million noisy qubits}, arXiv:2505.15917, 2025.
+\bibitem{fips203} NIST, \emph{FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard}, 2024.
+\end{thebibliography}
+
+\appendix
+\input{sections/09_annexes}
+
+\end{document}

@@ -1,0 +1,318 @@
+\chapter[Cryptanalyse]{Cryptanalyse :\\ les faiblesses exploitées}
+\label{ch:attaques}
+
+Ce chapitre présente les sept attaques implémentées. Chacune exploite une
+propriété précise de la clé ; pour chacune sont donnés le principe, l'algorithme,
+un exemple chiffré vérifié par le code du laboratoire, puis la complexité et la
+condition de réussite. Le tableau~\ref{tab:synthese-attaques} en donne la vue
+d'ensemble.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X l}
+\toprule
+\textbf{Attaque} & \textbf{Faiblesse exploitée} & \textbf{Coût} \\
+\midrule
+Division successive & un facteur premier petit & $O(\sqrt{p})$ \\
+Fermat & $p$ et $q$ trop proches & $O\big((p-q)^2/\sqrt{n}\big)$ \\
+PGCD par lots & un premier partagé entre deux clés & $O(N \log^2 N)$ \\
+Pollard $p-1$ & $p-1$ sans grand facteur premier & $O(B_1 \log B_1 \log n)$ \\
+Pollard $\rho$ & un facteur de taille modeste & $O(\sqrt{p})$ \\
+Wiener & un exposant privé $d < n^{1/4}/3$ & $O(\log n)$ \\
+Racine $e$-ième & $e$ petit et message non bourré & $O(\log n)$ \\
+\bottomrule
+\end{tabularx}
+\caption{Les sept attaques du laboratoire ($N$ : nombre de clés d'un lot).}
+\label{tab:synthese-attaques}
+\end{table}
+
+%-------------------------------------------------------------------------------
+\section{Division successive}
+
+\paragraph{Principe} Un entier composé $n$ possède nécessairement un diviseur
+$d \le \sqrt{n}$. Il suffit donc de tester tous les candidats jusqu'à
+$\sqrt{n}$. On évite les candidats inutiles en ne testant que $2$, $3$, puis les
+entiers de la forme $6k \pm 1$ : les autres sont multiples de $2$ ou de $3$.
+
+\begin{algorithm}[H]
+\caption{Division successive (roue $6k \pm 1$)}
+\Entree{$n$, un budget d'itérations}
+\Sortie{un facteur de $n$, ou un échec}
+\Pour{$d \in (2, 3, 5, 7, 11, 13, \dots)$ \emph{(les entiers $6k \pm 1$)}}{
+  \lSi{$d > \sqrt{n}$}{\Retour{échec : $n$ est premier}}
+  \lSi{$n \bmod d = 0$}{\Retour{$d$}}
+}
+\end{algorithm}
+
+\paragraph{Exemple} Pour $n = 391$, les candidats testés sont $2, 3, 5, 7, 11,
+13, 17$ ; le septième divise $n$ : $391 = 17 \times 23$.
+
+\paragraph{Complexité} Le nombre d'essais est de l'ordre de $p/3$, où $p$ est le
+plus petit facteur. Pour un module équilibré, $p \approx \sqrt{n} = 2^{b/2}$ :
+le coût \emph{double tous les deux bits} de module. La roue $6k \pm 1$ ne gagne
+qu'un facteur constant $3$.
+
+%-------------------------------------------------------------------------------
+\section{Factorisation de Fermat}
+
+\paragraph{Principe} Tout entier impair $n = pq$ s'écrit comme une différence de
+deux carrés :
+\[
+n = a^2 - b^2 = (a - b)(a + b), \qquad a = \frac{p+q}{2}, \quad b = \frac{|p-q|}{2}.
+\]
+Si $p$ et $q$ sont proches, $b$ est petit et $a$ est à peine supérieur à
+$\sqrt{n}$. On part donc de $a = \lceil \sqrt{n} \rceil$ et on incrémente $a$
+jusqu'à ce que $a^2 - n$ soit un carré parfait.
+
+\begin{algorithm}[H]
+\caption{Factorisation de Fermat}
+\label{alg:fermat}
+\Entree{$n$ impair, un budget}
+\Sortie{$(p, q)$, ou un échec}
+$a \gets \lceil \sqrt{n} \rceil$ ; $\beta \gets a^2 - n$\;
+\Tq{le budget n'est pas épuisé}{
+  \Si{$\beta$ est un carré parfait $b^2$}{\Retour{$(a - b,\ a + b)$}}
+  $\beta \gets \beta + 2a + 1$ \tcp*{$(a+1)^2 - n$ sans recalculer le carré}
+  $a \gets a + 1$\;
+}
+\Retour{échec}\;
+\end{algorithm}
+
+\paragraph{Exemple} Pour $n = 5959$, on a $\lceil \sqrt{5959} \rceil = 78$.
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$a$ & $a^2$ & $a^2 - n$ & carré parfait ? \\
+\midrule
+$78$ & $6084$ & $125$ & non \\
+$79$ & $6241$ & $282$ & non \\
+$80$ & $6400$ & $441 = 21^2$ & \textbf{oui} \\
+\bottomrule
+\end{tabular}
+\end{center}
+D'où $n = (80 - 21)(80 + 21) = 59 \times 101$, en trois itérations.
+
+\paragraph{Complexité} Le nombre d'itérations vaut exactement
+\[
+\frac{p+q}{2} - \sqrt{n} = \frac{(\sqrt{p} - \sqrt{q})^2}{2}
+\;\approx\; \frac{(p-q)^2}{8\sqrt{n}},
+\]
+l'approximation étant valable lorsque $p$ et $q$ sont proches. L'attaque est
+immédiate tant que $|p - q|$ est de l'ordre de $n^{1/4}$, et sans espoir pour
+deux premiers tirés indépendamment, dont l'écart est de l'ordre de $\sqrt{n}$.
+Le chapitre~\ref{ch:resultats} vérifie cette formule expérimentalement.
+
+%-------------------------------------------------------------------------------
+\section{Premier partagé et PGCD par lots}
+
+\paragraph{Principe} Si deux clés ont été générées avec le même premier $p$,
+$n_1 = p q_1$ et $n_2 = p q_2$, alors $\operatorname{pgcd}(n_1, n_2) = p$ : un
+seul calcul d'Euclide casse les \emph{deux} clés. Cette situation n'arrive
+jamais avec un bon générateur d'aléa, mais elle est fréquente avec un générateur
+mal initialisé, typiquement sur un équipement embarqué au premier
+démarrage~\cite{heninger}.
+
+\paragraph{Exemple} $\operatorname{pgcd}(143, 187) = 11$, d'où $143 = 11 \times
+13$ et $187 = 11 \times 17$.
+
+\paragraph{Le passage à l'échelle} Sur un parc de $N$ clés, tester les
+$N(N-1)/2$ paires coûte $O(N^2)$. La méthode de Bernstein~\cite{bernstein}
+calcule, pour chaque $n_i$, le pgcd avec le produit de \emph{tous les autres}
+modules en temps quasi linéaire, grâce à deux arbres :
+
+\begin{itemize}
+  \item l'\textbf{arbre des produits} a pour feuilles les $n_i$ ; chaque nœud est
+  le produit de ses deux fils, et la racine vaut $P = \prod_i n_i$ ;
+  \item l'\textbf{arbre des restes} redescend depuis la racine en conservant à
+  chaque nœud $P \bmod (\text{valeur du nœud})^2$.
+\end{itemize}
+
+\begin{algorithm}[H]
+\caption{PGCD par lots (Bernstein)}
+\Entree{des modules $n_1, \dots, n_N$}
+\Sortie{les modules qui partagent un premier, et ce premier}
+construire l'arbre des produits ; $P \gets$ racine\;
+descendre l'arbre des restes : à chaque feuille, $r_i \gets P \bmod n_i^2$\;
+\Pour{$i = 1$ \KwTo $N$}{
+  $g_i \gets \operatorname{pgcd}(r_i / n_i,\ n_i)$
+  \tcp*{$r_i / n_i \equiv \prod_{j \ne i} n_j \pmod{n_i}$}
+  \lSi{$g_i > 1$}{marquer $n_i$ comme suspect}
+}
+apparier les seuls suspects deux à deux pour identifier chaque premier\;
+\end{algorithm}
+
+L'élévation au carré est l'astuce centrale : comme $n_i \mid P$, la division
+$r_i / n_i$ est exacte, et son résultat est congru à $\prod_{j \neq i} n_j$
+modulo $n_i$. Le coût total est de $O(N \log^2 N)$ multiplications. L'appariement
+final ne porte que sur les quelques suspects : le terme quadratique disparaît
+sur un parc sain.
+
+%-------------------------------------------------------------------------------
+\section{Pollard \texorpdfstring{$p-1$}{p-1}}
+
+\paragraph{Principe} Le petit théorème de Fermat donne $a^{p-1} \equiv 1 \pmod
+p$, donc $a^M \equiv 1 \pmod p$ pour tout multiple $M$ de $p - 1$. On construit
+\[
+M = \prod_{\substack{r \le B_1 \\ r \text{ premier}}} r^{\lfloor \log_r B_1 \rfloor}.
+\]
+Si toute puissance de premier divisant $p - 1$ est au plus $B_1$ --- on dit que
+$p-1$ est \emph{$B_1$-puissance-friable} ---, alors $p - 1 \mid M$, donc $p \mid
+a^M - 1$, et $\operatorname{pgcd}(a^M - 1, n)$ révèle $p$ sans jamais avoir
+connu $p$.
+
+\begin{algorithm}[H]
+\caption{Pollard $p-1$, première phase}
+\Entree{$n$, une borne $B_1$}
+\Sortie{un facteur de $n$, ou un échec}
+$x \gets 2$\;
+\Pour{chaque premier $r \le B_1$}{
+  $x \gets x^{\,r^{\lfloor \log_r B_1 \rfloor}} \bmod n$\;
+  $g \gets \operatorname{pgcd}(x - 1, n)$\;
+  \lSi{$1 < g < n$}{\Retour{$g$}}
+}
+\Retour{échec}\;
+\end{algorithm}
+
+Une seconde phase rattrape le cas où $p-1$ est friable à un seul grand premier
+$r \in (B_1, B_2]$ près, en calculant $x^r$ pour chacun de ces premiers.
+
+\paragraph{Exemple} Soit $n = 299 = 13 \times 23$ et $B_1 = 4$. Le facteur $13$
+vérifie $13 - 1 = 2^2 \times 3$, qui est $4$-puissance-friable, alors que $23 -
+1 = 2 \times 11$ ne l'est pas.
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+premier $r$ & puissance & $x \bmod 299$ & $\operatorname{pgcd}(x-1, 299)$ \\
+\midrule
+$2$ & $2^2$ & $2^4 = 16$ & $1$ \\
+$3$ & $3^1$ & $16^3 \bmod 299 = 209$ & $\mathbf{13}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Une nuance révélée par les tests} « Friable » (tous les facteurs
+premiers de $p-1$ sont petits) ne suffit pas : il faut que les \emph{puissances}
+de ces premiers restent sous $B_1$, puisque $M$ ne contient chaque $r$ qu'à la
+puissance $\lfloor \log_r B_1 \rfloor$. Une première version du générateur de
+clés friables violait cette condition ; les tests l'ont détectée, et le
+générateur garantit désormais la propriété la plus forte.
+
+\paragraph{Complexité} $O(B_1)$ exponentiations modulaires, soit
+$O(B_1 \log B_1 \log n)$ multiplications. L'attaque est sans effet dès que $p-1$
+possède un grand facteur premier, ce qui est le cas de presque tous les grands
+premiers tirés au hasard.
+
+%-------------------------------------------------------------------------------
+\section{Pollard \texorpdfstring{$\rho$}{rho}}
+
+\paragraph{Principe} On itère la fonction $f(x) = x^2 + c \bmod n$. Modulo le
+facteur inconnu $p$, la suite ne peut prendre que $p$ valeurs : par le paradoxe
+des anniversaires, deux termes coïncident modulo $p$ après environ $\sqrt{p}$
+pas. Une telle collision, qui n'en est pas une modulo $n$, se détecte par
+$\operatorname{pgcd}(|x_i - x_j|, n) = p$. L'algorithme de Floyd (la tortue et
+le lièvre) détecte le cycle en mémoire constante.
+
+\begin{algorithm}[H]
+\caption{Pollard $\rho$ (détection de cycle de Floyd)}
+\Entree{$n$, une constante $c$}
+\Sortie{un facteur de $n$, ou un échec}
+$x \gets 2$ ; $y \gets 2$\;
+\Tq{le budget n'est pas épuisé}{
+  $x \gets f(x)$ \tcp*{la tortue avance d'un pas}
+  $y \gets f(f(y))$ \tcp*{le lièvre avance de deux pas}
+  $g \gets \operatorname{pgcd}(|x - y|, n)$\;
+  \lSi{$1 < g < n$}{\Retour{$g$}}
+  \lSi{$g = n$}{\Retour{échec : recommencer avec un autre $c$}}
+}
+\end{algorithm}
+
+L'implémentation reprend l'astuce de Brent~\cite{brent} : elle multiplie $128$
+différences $|x - y|$ entre elles et ne calcule qu'un pgcd par lot, ce qui
+remplace la plupart des pgcd par une simple multiplication.
+
+\paragraph{Exemple} Pour $n = 8051$ et $c = 1$ :
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+pas & $x$ (tortue) & $y$ (lièvre) & $|x - y|$ & $\operatorname{pgcd}(|x-y|, 8051)$ \\
+\midrule
+$1$ & $5$ & $26$ & $21$ & $1$ \\
+$2$ & $26$ & $7474$ & $7448$ & $1$ \\
+$3$ & $677$ & $871$ & $194$ & $\mathbf{97}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+D'où $8051 = 83 \times 97$.
+
+\paragraph{Une erreur corrigée grâce aux tests} La première version
+déclarait l'échec dès que le cycle se refermait, \emph{avant} d'examiner le
+produit des différences accumulées dans le lot en cours. Elle échouait ainsi
+sur presque tous les petits composés. La version corrigée rejoue le lot pas à
+pas avant de conclure ; elle factorise désormais tous les composés inférieurs
+à $500$, au prix éventuel d'un changement de constante $c$.
+
+\paragraph{Complexité} $O(\sqrt{p})$ itérations, soit $O(n^{1/4})$ pour un
+module équilibré : bien meilleur que la division successive, mais toujours
+exponentiel. Les puissances de premiers $n = p^k$ sont une limite connue,
+couverte par Fermat et la division successive.
+
+%-------------------------------------------------------------------------------
+\section{Attaque de Wiener}
+
+\paragraph{Principe} De $ed \equiv 1 \pmod{\varphi(n)}$ on tire $ed - k\varphi(n)
+= 1$ pour un certain entier $k$. Comme $\varphi(n) \approx n$,
+\[
+\left| \frac{e}{n} - \frac{k}{d} \right| = \frac{|ed - kn|}{nd} \quad
+\text{est très petit.}
+\]
+Wiener~\cite{wiener} a montré que si $d < n^{1/4}/3$, la fraction $k/d$ figure
+parmi les \emph{réduites} du développement en fraction continue de $e/n$. Il
+n'en existe que $O(\log n)$ : les tester toutes est instantané. Chaque candidat
+$(k, d)$ donne $\varphi = (ed - 1)/k$, puis $p$ et $q$ comme racines entières du
+polynôme $x^2 - (n - \varphi + 1)x + n$.
+
+\begin{algorithm}[H]
+\caption{Attaque de Wiener}
+\Entree{la clé publique $(n, e)$}
+\Sortie{$(p, q)$, ou un échec}
+\Pour{chaque réduite $k/d$ de $e/n$}{
+  \lSi{$k = 0$ ou $k \nmid ed - 1$}{passer à la suivante}
+  $\varphi \gets (ed - 1)/k$ ; $s \gets n - \varphi + 1$\;
+  \lSi{$s^2 - 4n$ est un carré parfait $\delta^2$}{\Retour{$\big(\frac{s - \delta}{2}, \frac{s + \delta}{2}\big)$}}
+}
+\Retour{échec : $d$ n'est pas petit}\;
+\end{algorithm}
+
+\paragraph{Exemple} Pour $n = 90581$ et $e = 17993$, le développement est
+$e/n = [0; 5, 29, 4, 1, 3, 2, 4, 3]$. La deuxième réduite vaut $1/5$ : avec $k =
+1$ et $d = 5$, on obtient $\varphi = 17993 \times 5 - 1 = 89964$, puis $s =
+618$, et $s^2 - 4n = 140^2$. D'où $p = 239$, $q = 379$ et $d = 5$.
+
+\paragraph{Symptôme} Une clé vulnérable a un exposant public $e$ presque aussi
+grand que $n$, puisque $d$ a été choisi petit et $e$ en découle. C'est un signal
+visible sur la seule clé publique.
+
+%-------------------------------------------------------------------------------
+\section{Racine \texorpdfstring{$e$}{e}-ième sans bourrage}
+
+\paragraph{Principe} RSA « scolaire » chiffre directement l'entier $m$. Si $e$
+est petit (typiquement $e = 3$) et le message court, $m^e$ peut rester inférieur
+à $n$ : la réduction modulaire n'opère pas, et $c = m^e$ dans $\Z$. La racine
+$e$-ième entière de $c$ redonne alors $m$, sans jamais toucher à la clé.
+
+\paragraph{Exemple} Avec $e = 3$ et $m = 12$, on a $c = 1728$ pour tout module
+$n > 1728$, et $\sqrt[3]{1728} = 12$.
+
+\paragraph{Portée} C'est la seule attaque du laboratoire qui ne factorise pas
+$n$ : la clé reste intacte, c'est le \emph{mode d'emploi} de RSA qui est en
+cause. Un bourrage aléatoire comme OAEP rend $m$ aussi grand que $n$ et supprime
+cette attaque.
+
+\begin{aretenir}
+Chaque attaque exploite une propriété unique : un facteur petit, un écart
+$|p - q|$ petit, un premier réutilisé, un $p - 1$ friable, un $d$ petit ou un
+message non bourré. Aucune ne s'attaque à la difficulté générale de la
+factorisation : elles exploitent toutes des \emph{erreurs de génération ou
+d'utilisation}.
+\end{aretenir}

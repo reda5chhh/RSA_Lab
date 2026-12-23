@@ -1,0 +1,37 @@
+\chapter*{Conclusion générale}
+\addcontentsline{toc}{chapter}{Conclusion générale}
+\markboth{Conclusion générale}{}
+
+Ce projet a montré, mesures à l'appui, que la sécurité de RSA ne tient pas
+seulement à la taille de la clé, mais à la qualité de sa génération. Sur des
+modules de $256$ bits, une clé correctement produite résiste aux sept attaques
+implémentées. À l'inverse, un écart $|p - q|$ mal maîtrisé, un générateur d'aléa
+défaillant ou un exposant privé choisi trop petit suffisent à la faire tomber en
+quelques millisecondes --- et, dans les deux derniers cas, quelle que soit la
+taille du module.
+
+Les mesures confirment les complexités théoriques avec une précision notable
+pour du code écrit à la main : la division successive double tous les deux bits,
+Fermat suit $(p-q)^2/(8\sqrt{n})$ à moins de $1\,\%$, et le PGCD par lots traite
+des milliers de clés là où l'approche quadratique s'essouffle. La matrice des
+scénarios confirme que chaque attaque ne casse que la faiblesse qu'elle vise, et
+fonde six règles de génération directement vérifiables.
+
+Sur le plan méthodologique, planter les faiblesses s'est révélé décisif : en
+connaissant toujours la bonne réponse, les tests ont pu détecter trois erreurs
+réelles qu'une simple vérification « la clé tombe » n'aurait pas révélées.
+
+\paragraph{Perspectives} Trois prolongements naturels dépassent le cadre de ce
+travail : l'attaque de Coppersmith, qui exploite un petit exposant $e$ lorsque
+une partie du message est connue ; la méthode des courbes elliptiques (ECM), qui
+généralise Pollard $p-1$ en remplaçant le groupe $(\Z/p\Z)^*$ par des groupes de
+tailles variées ; enfin le crible algébrique, outil de référence des records
+publics de factorisation. Au-delà de ces attaques classiques, l'algorithme de
+Shor, simulé au chapitre~\ref{ch:shor}, rappelle qu'une clé parfaitement
+générée ne résistera pas à un ordinateur quantique de grande taille : la
+migration vers la cryptographie post-quantique est la suite logique de ce
+travail.
+
+\paragraph{Cadre éthique} Toutes les clés attaquées ont été produites par le
+laboratoire lui-même, avec des paramètres volontairement affaiblis. Le code est
+pédagogique : il n'est ni conçu ni utilisable pour viser des systèmes réels.

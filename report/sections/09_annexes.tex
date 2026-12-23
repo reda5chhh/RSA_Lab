@@ -1,0 +1,55 @@
+\chapter{Reproduire les résultats}
+\label{an:reproduire}
+
+Toutes les commandes se lancent depuis la racine du dépôt. Sous Windows, sans
+\texttt{make}, on remplace \texttt{python} par \texttt{.venv\textbackslash
+Scripts\textbackslash python}.
+
+\begin{lstlisting}[language=bash,numbers=none,caption={Installation, tests et campagnes.}]
+python -m venv .venv
+python -m pip install -r requirements.txt     # versions figées
+python -m pytest                              # 129 tests, environ 2 min
+python -m experiments.exp_trial_vs_size       # figure 5.1, environ 1 min 40
+python -m experiments.exp_fermat_vs_gap       # figure 5.2, environ 30 s
+python -m experiments.exp_gcd_scaling         # figure 5.3, environ 25 s
+python -m experiments.exp_scenario_matrix     # figure 6.1, environ 1 min 20
+python -m experiments.exp_shor                # figure 8.2, environ 10 s
+python -m experiments.exp_shor_qiskit         # figures 8.3 et 8.4, environ 10 s
+python -m rsalab.cli challenge --data data/sample_challenge.json
+python -m streamlit run demo/plateforme.py    # plateforme interactive (navigateur)
+cd report && latexmk -pdf main.tex            # ce rapport
+\end{lstlisting}
+
+Avec \texttt{make}~: \texttt{make install}, \texttt{make test},
+\texttt{make experiments}, \texttt{make challenge DATA=fichier} et
+\texttt{make report}.
+
+\chapter{Exemple de sortie du triage}
+\label{an:sortie}
+
+Clé de $512$ bits dont les premiers diffèrent d'environ $2^{40}$, message
+« bonjour ». La division successive épuise son quota, puis Fermat factorise le
+module en une seule itération.
+
+\begin{lstlisting}[language={},numbers=none,basicstyle=\ttfamily\scriptsize,caption={Sortie de \texttt{rsalab.cli} (nombres tronqués).}]
+========================================================================
+Cible : challenge
+  n (512 bits) = 1050081510133220571967200747543957302274...695747
+  e (17 bits) = 65537
+  c = 3798702463493714115613234705823417904872...3289708
+
+Attaques essayées (de la moins chère à la plus chère) :
+  [ECHEC] trial division          2000000 itérations    0.534 s  iteration limit reached
+            exploite : a small prime factor
+  [OK   ] Fermat                        1 itérations    0.000 s  factor found
+            exploite : p and q close together
+
+REUSSITE via : Fermat
+  p = 1024734848696588717690395606576662274874...234571909
+  q = 1024734848696588717690395606576662274874...746199783
+  d = 6351889971498735543966879661089933828838...960757257
+  (clé privée vérifiée : chiffrer puis déchiffrer redonne le message test)
+  message déchiffré (entier) = 27707067740419442
+  message déchiffré (texte)  = bonjour
+========================================================================
+\end{lstlisting}
