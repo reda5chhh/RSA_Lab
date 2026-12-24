@@ -38,7 +38,7 @@ Dans toute la suite, `PY` désigne `.venv/Scripts/python` sous Windows et
 make test               # ou : $PY -m pytest
 ```
 
-129 tests, environ 2 minutes. Chaque attaque est testée contre une clé portant
+143 tests, environ 2 minutes. Chaque attaque est testée contre une clé portant
 exactement la faiblesse visée **et** contre des clés qui doivent lui résister.
 
 ## Reproduire les figures
@@ -124,25 +124,30 @@ make platform           # ou : $PY -m streamlit run demo/plateforme.py --server.
 Ouvre `http://localhost:8501` dans le navigateur. Outil de présentation
 construit au-dessus de `rsalab`, sans le modifier :
 
-- **Attaquer la clé** : choisir une faiblesse, une taille, un message, puis une
-  attaque ou le triage complet. Chaque attaque s'affiche avec son chronomètre
-  en direct, puis la clé privée reconstruite et le message déchiffré. La clé
-  saine sert de témoin : toutes les attaques échouent.
-- **Pas à pas** : les itérations de Fermat et les réduites de Wiener sur la
-  même clé.
-- **Shor sur qubits** : choisir N et a, voir le circuit Qiskit, regarder
-  l'histogramme des mesures se remplir, puis la période et les facteurs.
+- **Casser une clé** : choisir un défaut, écrire un message, cliquer sur
+  « Casser la clé ». La page affiche le message retrouvé, pourquoi l'attaque
+  marche et comment l'éviter. Par défaut, seule l'attaque adaptée au défaut est
+  lancée ; on peut aussi les essayer toutes, avec un chronomètre en direct.
+  « Aucun défaut » sert de témoin : toutes les attaques échouent.
+- **Comprendre** : Fermat et Wiener pas à pas, sur de petits nombres
+  vérifiables à la main, puis sur la clé du premier onglet.
+- **Ordinateur quantique** : choisir N, regarder l'histogramme des mesures se
+  remplir, puis lire la période et les facteurs. Le circuit Qiskit est repliable.
 
-Le serveur n'écoute que sur `localhost`. Toutes les opérations Qiskit passent
-par un seul fil d'exécution : le cœur compilé de Qiskit faisait planter le
-serveur quand deux exécutions successives du script l'utilisaient.
+Les réglages (taille de la clé, temps maximal, numéro de la clé, base a) et les
+grands nombres sont repliés : rien n'est à régler pour une démonstration.
+
+Le serveur n'écoute que sur `localhost` (`.streamlit/config.toml`). Toutes les
+opérations Qiskit passent par un seul fil d'exécution : le cœur compilé de
+Qiskit faisait planter le serveur quand deux exécutions successives du script
+l'utilisaient.
 
 ## Structure
 
 ```
 rsalab/        core, recover, triage, cli, samples + attacks/
 experiments/   une campagne par figure
-tests/         129 tests pytest
+tests/         143 tests pytest
 data/results/  mesures brutes (CSV)
 report/        rapport LaTeX, figures, recommandations
 slides/, demo/ soutenance

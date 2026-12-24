@@ -1,0 +1,13 @@
+# Read by Streamlit when it is started from the repository root.
+[server]
+address = "localhost"  # never reachable from the network
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"  # no "Deploy" button
+
+[theme]
+base = "light"
+primaryColor = "#8E2A2A"  # red of the EMSI logo, as in the report
